@@ -13,6 +13,8 @@
   let filter = 'all', query = '', selected = data.tree, zoom = 1, visible = [], positions = new Map(), geometry = {width:1100,height:650}, firstRender = true;
   let beforeDrawerFocus = null, hoverId = null, mobileLayout = window.innerWidth < 700;
   const xs = [30,330,670,1150], widths = [220,250,395,340];
+  // Keep all four columns in the canvas, including currently collapsed levels.
+  const desktopWidth = xs[3]+widths[3]+34;
   const viewport=$('tree-viewport'), canvas=$('tree-canvas'), tooltip=$('node-tooltip');
   const escapeHTML = (s) => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const color = n => palette[n.task] || palette.root;
@@ -78,13 +80,13 @@
       p.shownChildren.forEach(n=>{place(n,childTop);childTop+=positions.get(n.id).span+20;});
     }
     const span=measure(root,0);place(root,62);
-    geometry={width:xs[maxDepth]+widths[maxDepth]+34,height:Math.max(410,span+96),maxDepth};
+    geometry={width:desktopWidth,height:Math.max(410,span+96),maxDepth};
   }
   function render(focusId) {
     const prior=document.activeElement?.dataset?.nodeId;
     hideTooltip();canvas.replaceChildren();
     const root=model();$('empty-state').hidden=!!root;
-    if(!root){$('tree-sizer').style.width='100%';$('tree-sizer').style.height='480px';canvas.style.width='100%';canvas.style.height='480px';visible=[];updateHeading();return;}
+    if(!root){geometry.height=480;canvas.style.width=`${geometry.width}px`;canvas.style.height='480px';visible=[];applyZoom();return;}
     layout(root);
     const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
     svg.classList.add('tree-links');svg.setAttribute('width',geometry.width);svg.setAttribute('height',geometry.height);svg.setAttribute('aria-hidden','true');
@@ -121,7 +123,7 @@
   }
   function activate(node) {
     select(node);
-    if(node.children.length){if(query){query='';$('search-input').value='';}expanded.has(node.id)?expanded.delete(node.id):expanded.add(node.id);render(node.id);fitView();}
+    if(node.children.length){if(query){query='';$('search-input').value='';}expanded.has(node.id)?expanded.delete(node.id):expanded.add(node.id);render(node.id);}
     else openDetails(selected);
   }
   function applyZoom() {
@@ -137,7 +139,7 @@
   }
   function updateHeading() {
     const offset=Math.max(0,(viewport.clientWidth-geometry.width*zoom)/2)-viewport.scrollLeft;
-    document.querySelectorAll('.diagram-heading span').forEach((el,i)=>{el.style.position='absolute';el.style.left=mobileLayout?'16px':`${xs[i]*zoom+offset+2}px`;el.textContent=mobileLayout?'任务与技术路线':['研究范围','子任务','一级技术路线','二级技术路线'][i];el.hidden=!visible.length||(mobileLayout?i!==0:i>geometry.maxDepth);});
+    document.querySelectorAll('.diagram-heading span').forEach((el,i)=>{el.style.position='absolute';el.style.left=mobileLayout?'16px':`${xs[i]*zoom+offset+2}px`;el.textContent=mobileLayout?'任务与技术路线':['研究范围','子任务','一级路线','二级路线'][i];el.hidden=mobileLayout&&i!==0;});
   }
   function positionTooltip(x,y) {
     const rect=tooltip.getBoundingClientRect(),margin=14;
@@ -182,10 +184,10 @@
   document.querySelectorAll('.task-tab').forEach(button=>button.addEventListener('click',()=>{
     filter=button.dataset.task;query='';$('search-input').value='';expanded.add('root');if(filter!=='all')expanded.add(filter);
     document.querySelectorAll('.task-tab').forEach(t=>{const on=t===button;t.classList.toggle('active',on);t.setAttribute('aria-pressed',String(on));});
-    render();fitView();viewport.scrollTop=0;
+    render();viewport.scrollTop=0;
   }));
-  $('expand-all').addEventListener('click',()=>{index.forEach(n=>{if(n.children.length)expanded.add(n.id);});render();fitView();viewport.scrollTop=0;});
-  $('collapse-all').addEventListener('click',()=>{expanded.clear();expanded.add('root');query='';$('search-input').value='';render();fitView();viewport.scrollTop=0;});
+  $('expand-all').addEventListener('click',()=>{index.forEach(n=>{if(n.children.length)expanded.add(n.id);});render();viewport.scrollTop=0;});
+  $('collapse-all').addEventListener('click',()=>{expanded.clear();expanded.add('root');query='';$('search-input').value='';render();viewport.scrollTop=0;});
   $('zoom-in').addEventListener('click',()=>changeZoom(.1));$('zoom-out').addEventListener('click',()=>changeZoom(-.1));$('fit-view').addEventListener('click',()=>{fitView();viewport.scrollTop=0;});
   $('show-papers').addEventListener('click',()=>openDetails(selected));$('about-button').addEventListener('click',openAbout);
   $('close-drawer').addEventListener('click',closeDrawer);$('drawer-backdrop').addEventListener('click',closeDrawer);
