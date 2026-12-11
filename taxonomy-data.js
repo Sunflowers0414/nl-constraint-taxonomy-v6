@@ -1,6 +1,6 @@
 window.TAXONOMY_DATA = {
   "version": "V6",
-  "updated": "2026-11-26",
+  "updated": "2026-12-11",
   "corpusCount": 103,
   "tree": {
     "id": "root",
@@ -8,6 +8,7 @@ window.TAXONOMY_DATA = {
     "count": 77,
     "kind": "root",
     "core": "前三个子任务的分类体系。文献范围沿用V4，技术路线按V6分类；同一篇文献可以涉及多个任务，根节点按文献编号跨任务去重。",
+    "basis": "依据自然语言程序约束提取各阶段的任务目标进行分类，分别为约束识别与定位、要素与关系抽取、条件推导与补全。",
     "papers": [
       {
         "id": 1,
@@ -544,7 +545,7 @@ window.TAXONOMY_DATA = {
         "children": [
           {
             "id": "R1",
-            "name": "基于规则匹配的识别与定位",
+            "name": "基于规则匹配的约束识别与定位",
             "count": 11,
             "kind": "primary",
             "task": "recognition",
@@ -610,7 +611,7 @@ window.TAXONOMY_DATA = {
           },
           {
             "id": "R2",
-            "name": "基于典型表达语义匹配的识别与定位",
+            "name": "基于典型表达语义匹配的约束识别与定位",
             "count": 2,
             "kind": "primary",
             "task": "recognition",
@@ -631,11 +632,12 @@ window.TAXONOMY_DATA = {
           },
           {
             "id": "R3",
-            "name": "基于分类与结构化预测模型的识别与定位",
+            "name": "基于分类与结构化预测模型的约束识别与定位",
             "count": 9,
             "kind": "primary",
             "task": "recognition",
             "core": "使用分类或结构化预测模型判断哪些原文表达约束、确定相关片段的范围，并依据预测结果选取约束原文，保留其位置与出处。",
+            "basis": "依据模型的主要预测目标是句子的约束类别，还是约束相关文本的起止位置或边界进行分类。",
             "papers": [
               {
                 "id": 6,
@@ -755,7 +757,7 @@ window.TAXONOMY_DATA = {
           },
           {
             "id": "R4",
-            "name": "基于提示驱动LLM的识别与定位",
+            "name": "基于提示驱动LLM的约束识别与定位",
             "count": 5,
             "kind": "primary",
             "task": "recognition",
@@ -1139,11 +1141,12 @@ window.TAXONOMY_DATA = {
         "children": [
           {
             "id": "E1",
-            "name": "基于规则匹配的抽取",
+            "name": "基于规则匹配的要素与关系抽取",
             "count": 34,
             "kind": "primary",
             "task": "extraction",
             "core": "通过匹配词语序列或句法结构上的显式规则，从原文中取得约束要素，并按规则确定其语义角色、相互关系及组合方式。",
+            "basis": "依据抽取规则主要作用于词语序列，还是句法分析得到的结构进行分类。",
             "papers": [
               {
                 "id": 5,
@@ -1319,7 +1322,7 @@ window.TAXONOMY_DATA = {
             "children": [
               {
                 "id": "E1a",
-                "name": "基于文本序列规则的抽取",
+                "name": "基于文本序列规则的要素与关系抽取",
                 "count": 12,
                 "kind": "secondary",
                 "task": "extraction",
@@ -1390,7 +1393,7 @@ window.TAXONOMY_DATA = {
               },
               {
                 "id": "E1b",
-                "name": "基于句法结构规则的抽取",
+                "name": "基于句法结构规则的要素与关系抽取",
                 "count": 22,
                 "kind": "secondary",
                 "task": "extraction",
@@ -1513,7 +1516,7 @@ window.TAXONOMY_DATA = {
           },
           {
             "id": "E2",
-            "name": "基于语义组合的抽取",
+            "name": "基于语义组合的要素与关系抽取",
             "count": 3,
             "kind": "primary",
             "task": "extraction",
@@ -1539,11 +1542,12 @@ window.TAXONOMY_DATA = {
           },
           {
             "id": "E3",
-            "name": "基于语义标签与语义树预测的抽取",
+            "name": "基于语义标签与语义树预测的要素与关系抽取",
             "count": 16,
             "kind": "primary",
             "task": "extraction",
             "core": "使用分类或语义标注模型预测原文的语义标签，或使用语义树解析模型预测带标签的层次结构；根据标签或树节点对应的文本范围取得要素，并读取其中表达的角色和关系。关键是直接调用面向特定语义任务的预测模型。",
+            "basis": "依据模型的直接预测目标是要素的语义标签及局部关联，还是带语义标签的树形层次结构进行分类。",
             "papers": [
               {
                 "id": 6,
@@ -1629,7 +1633,7 @@ window.TAXONOMY_DATA = {
             "children": [
               {
                 "id": "E3a",
-                "name": "基于语义标签预测的抽取",
+                "name": "基于语义标签预测的要素与关系抽取",
                 "count": 13,
                 "kind": "secondary",
                 "task": "extraction",
@@ -1705,7 +1709,7 @@ window.TAXONOMY_DATA = {
               },
               {
                 "id": "E3b",
-                "name": "基于语义树预测的抽取",
+                "name": "基于语义树预测的要素与关系抽取",
                 "count": 3,
                 "kind": "secondary",
                 "task": "extraction",
@@ -1733,7 +1737,7 @@ window.TAXONOMY_DATA = {
           },
           {
             "id": "E4",
-            "name": "基于提示驱动LLM的抽取",
+            "name": "基于提示驱动LLM的要素与关系抽取",
             "count": 14,
             "kind": "primary",
             "task": "extraction",
@@ -2017,7 +2021,7 @@ window.TAXONOMY_DATA = {
         "children": [
           {
             "id": "C1",
-            "name": "基于系统上下文的推导与补全",
+            "name": "基于系统上下文的条件推导与补全",
             "count": 19,
             "kind": "primary",
             "task": "completion",
@@ -2123,7 +2127,7 @@ window.TAXONOMY_DATA = {
           },
           {
             "id": "C2",
-            "name": "基于外部知识的推导与补全",
+            "name": "基于可复用领域知识的条件推导与补全",
             "count": 13,
             "kind": "primary",
             "task": "completion",
@@ -2199,7 +2203,7 @@ window.TAXONOMY_DATA = {
           },
           {
             "id": "C3",
-            "name": "基于样例的推导与补全",
+            "name": "基于样例的条件推导与补全",
             "count": 10,
             "kind": "primary",
             "task": "completion",
@@ -2260,7 +2264,7 @@ window.TAXONOMY_DATA = {
           },
           {
             "id": "C4",
-            "name": "基于用户反馈的推导与补全",
+            "name": "基于用户反馈的条件推导与补全",
             "count": 12,
             "kind": "primary",
             "task": "completion",

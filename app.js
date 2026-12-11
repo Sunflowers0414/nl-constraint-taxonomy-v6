@@ -12,10 +12,31 @@
   const expanded = new Set(['root','recognition']);
   let filter = 'all', query = '', selected = data.tree, zoom = 1, visible = [], positions = new Map(), geometry = {width:1100,height:650}, firstRender = true;
   let beforeDrawerFocus = null, hoverId = null, mobileLayout = window.innerWidth < 700;
-  const xs = [30,330,670,1150], widths = [220,250,395,340], heights = [104,82,76,72];
+  const xs = [30,330,670,1150], widths = [220,250,395,340];
   const viewport=$('tree-viewport'), canvas=$('tree-canvas'), tooltip=$('node-tooltip');
   const escapeHTML = (s) => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const color = n => palette[n.task] || palette.root;
+  const shownBasis = n => n.children.length && (expanded.has(n.id) || query) ? n.basis : '';
+  function basisDescription(node) {
+    if(node.basis)return {label:'分类依据',text:node.basis};
+    const parent=index.get(parents.get(node.id));
+    return parent?.basis ? {label:`所属分类依据（${parent.name}）`,text:parent.basis} : null;
+  }
+  function nodeContent(button,node) {
+    const heading=document.createElement('span');heading.className='node-heading';
+    const title=document.createElement('span');title.className='node-name';title.textContent=node.name;
+    const count=document.createElement('span');count.className='node-count';count.textContent=`${node.count}篇`;
+    heading.append(title,count);
+    if(node.children.length){const toggle=document.createElement('span');toggle.className='node-toggle';toggle.setAttribute('aria-hidden','true');toggle.textContent=expanded.has(node.id)||query?'−':'+';heading.append(toggle);}
+    button.append(heading);
+    const text=shownBasis(node);
+    if(text){const basis=document.createElement('span');basis.className='node-basis';basis.textContent='分类依据：'+text;button.append(basis);}
+  }
+  function nodeHeight(node,depth,width) {
+    const probe=document.createElement('button');probe.className=`tree-node level-${depth} sizing-node`;
+    probe.style.width=`${width}px`;probe.setAttribute('aria-hidden','true');probe.tabIndex=-1;
+    nodeContent(probe,node);canvas.append(probe);const height=probe.offsetHeight;probe.remove();return height;
+  }
   function matches(n) {const alias=n.name.includes('LLM')?' 大语言模型 大模型 提示':'';return (n.name+' '+n.id+alias).toLocaleLowerCase().includes(query);}
   function prune(node) {
     if(node.kind==='task' && filter!=='all' && node.id!==filter)return null;
@@ -30,31 +51,34 @@
     return root;
   }
   function layout(root) {
-    visible=[];positions=new Map();let leaf=0,maxDepth=0;
+    visible=[];positions=new Map();let maxDepth=0;
     mobileLayout=window.innerWidth<700;
     if(mobileLayout){
       let cursor=62;const available=Math.max(245,viewport.clientWidth);
       function stack(node,depth){
-        const children=(expanded.has(node.id)||query)?node.children:[],x=16+depth*15,w=available-x-18,font=depth===0?16:depth===1?15:14;
-        const units=[...node.name].reduce((n,c)=>n+(/[^\x00-\xff]/.test(c)?font:font*.58),0),lines=Math.max(1,Math.ceil(units/Math.max(70,w-112)));
-        const height=Math.max(depth===0?94:74,Math.ceil(lines*font*1.6+28));
+        const children=(expanded.has(node.id)||query)?node.children:[],x=16+depth*15,w=available-x-18;
+        const height=nodeHeight(node,depth,w);
         visible.push(node);maxDepth=Math.max(depth,maxDepth);
         positions.set(node.id,{x,y:cursor,width:w,height,center:cursor+height/2,depth,shownChildren:children});
         cursor+=height+18;children.forEach(n=>stack(n,depth+1));
       }
       stack(root,0);geometry={width:available,height:Math.max(410,cursor+22),maxDepth};return;
     }
-    function place(node,depth) {
+    function measure(node,depth) {
       const children=(expanded.has(node.id)||query)?node.children:[];
-      const start=visible.length;visible.push(node);maxDepth=Math.max(depth,maxDepth);
-      let y;
-      if(children.length){const ys=children.map(n=>place(n,depth+1));y=(ys[0]+ys[ys.length-1])/2;}
-      else{y=83+leaf*96;leaf++;}
-      positions.set(node.id,{x:xs[depth],y:y-heights[depth]/2,width:widths[depth],height:heights[depth],center:y,depth,shownChildren:children});
-      return y;
+      visible.push(node);maxDepth=Math.max(depth,maxDepth);
+      const height=nodeHeight(node,depth,widths[depth]);
+      const childrenHeight=children.reduce((sum,n)=>sum+measure(n,depth+1),0)+Math.max(0,children.length-1)*20;
+      const span=Math.max(height,childrenHeight);
+      positions.set(node.id,{x:xs[depth],width:widths[depth],height,depth,shownChildren:children,span,childrenHeight});return span;
     }
-    place(root,0);
-    geometry={width:xs[maxDepth]+widths[maxDepth]+34,height:Math.max(410,leaf*96+84),maxDepth};
+    function place(node,top) {
+      const p=positions.get(node.id);p.center=top+p.span/2;p.y=p.center-p.height/2;
+      let childTop=top+(p.span-p.childrenHeight)/2;
+      p.shownChildren.forEach(n=>{place(n,childTop);childTop+=positions.get(n.id).span+20;});
+    }
+    const span=measure(root,0);place(root,62);
+    geometry={width:xs[maxDepth]+widths[maxDepth]+34,height:Math.max(410,span+96),maxDepth};
   }
   function render(focusId) {
     const prior=document.activeElement?.dataset?.nodeId;
@@ -74,10 +98,7 @@
       button.dataset.nodeId=node.id;button.setAttribute('role','treeitem');button.setAttribute('aria-level',p.depth+1);button.setAttribute('aria-label',`${node.name}，${node.count}篇文献`);
       if(node.children.length)button.setAttribute('aria-expanded',String(expanded.has(node.id)||!!query));
       button.style.cssText=`left:${p.x}px;top:${p.y}px;width:${p.width}px;height:${p.height}px;--branch:${color(node)}`;
-      const title=document.createElement('span');title.className='node-name';title.textContent=node.name;
-      const count=document.createElement('span');count.className='node-count';count.textContent=`${node.count}篇`;
-      button.append(title,count);
-      if(node.children.length){const toggle=document.createElement('span');toggle.className='node-toggle';toggle.setAttribute('aria-hidden','true');toggle.textContent=expanded.has(node.id)||query?'−':'+';button.append(toggle);}
+      nodeContent(button,node);
       button.addEventListener('click',()=>activate(node));
       button.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')showTooltip(node,e.clientX,e.clientY);});
       button.addEventListener('pointermove',e=>{if(hoverId===node.id)positionTooltip(e.clientX,e.clientY);});
@@ -129,7 +150,8 @@
   function showTooltip(node,x,y) {
     hoverId=node.id;tooltip.hidden=false;tooltip.style.setProperty('--tip-color',color(node));
     const task=index.get(node.task),kicker=node.kind==='root'?'V6 · 分类体系':`${kindNames[node.kind]}${task&&node.kind!=='task'?' / '+task.name:''}`;
-    tooltip.innerHTML=`<div class="tooltip-kicker">${escapeHTML(kicker)}</div><h3>${escapeHTML(node.name)}</h3><p>${escapeHTML(node.core)}</p><div class="tooltip-footer"><span>${node.count}篇文献支撑</span><span>${node.children.length?(expanded.has(node.id)?'点击收起':'点击展开'):'点击查看文献'}</span></div>`;
+    const basis=basisDescription(node);
+    tooltip.innerHTML=`<div class="tooltip-kicker">${escapeHTML(kicker)}</div><h3>${escapeHTML(node.name)}</h3><p>${escapeHTML(node.core)}</p>${basis?`<p class="tooltip-basis"><strong>${escapeHTML(basis.label)}：</strong>${escapeHTML(basis.text)}</p>`:''}<div class="tooltip-footer"><span>${node.count}篇文献支撑</span><span>${node.children.length?(expanded.has(node.id)?'点击收起':'点击展开'):'点击查看文献'}</span></div>`;
     positionTooltip(x,y);
     canvas.querySelectorAll('.tree-link').forEach(p=>{p.classList.toggle('highlight',p.dataset.child===node.id);});
   }
@@ -142,7 +164,8 @@
     const content=$('drawer-content');content.replaceChildren();
     const count=document.createElement('span');count.className='drawer-count';count.textContent=`${node.count}篇文献`;
     const core=document.createElement('p');core.className='drawer-core';core.textContent=node.core;content.append(count,core);
-    if(node.basis){const basis=document.createElement('p');basis.className='drawer-core';basis.textContent='分类依据：'+node.basis;content.append(basis);}
+    const description=basisDescription(node);
+    if(description){const basis=document.createElement('p');basis.className='drawer-core';basis.textContent=description.label+'：'+description.text;content.append(basis);}
     const heading=document.createElement('h3');heading.className='drawer-subtitle';heading.textContent='文献清单 · 按原始编号排列';content.append(heading);
     const list=document.createElement('ol');list.className='paper-list';
     node.papers.forEach(p=>{const li=document.createElement('li'),id=document.createElement('span'),title=document.createElement('div'),year=document.createElement('span');id.className='paper-id';id.textContent=`[${String(p.id).padStart(3,'0')}]`;title.className='paper-title';title.textContent=p.title;year.className='paper-year';year.textContent=p.year||'年份未记录';title.append(year);li.append(id,title);list.append(li);});
@@ -150,7 +173,7 @@
   }
   function closeDrawer(){if($('detail-drawer').hidden)return;$('drawer-backdrop').hidden=true;$('detail-drawer').hidden=true;document.body.style.overflow='';beforeDrawerFocus?.focus({preventScroll:true});}
   function openAbout(){
-    $('drawer-content').innerHTML=`<div class="about-content"><p>本页面展示“自然语言程序约束提取”综述前三个子任务的分类体系。任务文献名单沿用V4，技术路线采用V6。</p><div class="about-counts"><span>103篇综述文献</span><span>77篇涉及当前任务</span><span>132条文献—任务记录</span></div><h3>任务与分类依据</h3><dl>${data.tree.children.map(n=>`<dt>${escapeHTML(n.name)} · ${n.count}篇</dt><dd>${escapeHTML(n.core)} ${escapeHTML(n.basis)}</dd>`).join('')}</dl><h3>统计口径</h3><p>同一篇文献可以涉及多个任务。识别与定位、要素与关系抽取中，每篇文献只归入一条主路线；有二级路线时只计入一个主二级。辅助机制不另行重复计数。</p><p>条件推导与补全按信息来源分类，允许同篇支持多个来源。四条路线分别为19、13、10、12篇，共54次支持记录，任务内按文献编号去重为38篇。其中13篇文献使用了多个来源。</p><h3>如何使用</h3><p>点击带“+ / −”的节点展开或收起，悬停查看核心思想。搜索可定位任务和路线。点击末级节点，或使用画布下方的“查看文献清单”，可以查看文献编号、题目及年份。</p><p>键盘操作：Tab聚焦节点，方向键浏览、展开或收起，Enter选择；Esc关闭详情或清除搜索。手机上可滑动浏览，点击节点查看内容。</p><h3>版本范围</h3><p>V6只对V4既有任务文献重新分类，本轮没有重新判定任务纳入范围。节点篇数保持原始统计，不随搜索或展开状态改变。本页暂不包含“规约转换与生成”任务。</p><p>交互形式参考<a href="https://echarts.apache.org/examples/zh/editor.html?c=tree-basic" target="_blank" rel="noopener noreferrer">Apache ECharts树图示例</a>。更新日期：2026年11月26日。</p></div>`;
+    $('drawer-content').innerHTML=`<div class="about-content"><p>本页面展示“自然语言程序约束提取”综述前三个子任务的分类体系。任务文献名单沿用V4，技术路线采用V6。</p><div class="about-counts"><span>103篇综述文献</span><span>77篇涉及当前任务</span><span>132条文献—任务记录</span></div><h3>任务与分类依据</h3><dl>${data.tree.children.map(n=>`<dt>${escapeHTML(n.name)} · ${n.count}篇</dt><dd>${escapeHTML(n.core)} ${escapeHTML(n.basis)}</dd>`).join('')}</dl><h3>统计口径</h3><p>同一篇文献可以涉及多个任务。识别与定位、要素与关系抽取中，每篇文献只归入一条主路线；有二级路线时只计入一个主二级。辅助机制不另行重复计数。</p><p>条件推导与补全按信息来源分类，允许同篇支持多个来源。四条路线分别为19、13、10、12篇，共54次支持记录，任务内按文献编号去重为38篇。其中13篇文献使用了多个来源。</p><h3>如何使用</h3><p>点击带“+ / −”的节点展开或收起，展开后直接显示划分下级路线的分类依据；悬停或查看详情可阅读核心思想与所属分类依据。搜索可定位任务和路线。点击末级节点，或使用画布下方的“查看文献清单”，可以查看文献编号、题目及年份。</p><p>键盘操作：Tab聚焦节点，方向键浏览、展开或收起，Enter选择；Esc关闭详情或清除搜索。手机上可滑动浏览，点击节点查看内容。</p><h3>版本范围</h3><p>V6只对V4既有任务文献重新分类，本轮没有重新判定任务纳入范围。节点篇数保持原始统计，不随搜索或展开状态改变。本页暂不包含“规约转换与生成”任务。</p><p>交互形式参考<a href="https://echarts.apache.org/examples/zh/editor.html?c=tree-basic" target="_blank" rel="noopener noreferrer">Apache ECharts树图示例</a>。更新日期：2026年12月11日。</p></div>`;
     openDrawer('关于分类体系','分类说明 · V6');
   }
   function searchChanged(){query=$('search-input').value.trim().toLocaleLowerCase();expanded.add('root');render();viewport.scrollTop=0;}
@@ -192,7 +215,12 @@
     if(!visible.length)return;
     const parts=[`<svg xmlns="http://www.w3.org/2000/svg" width="${geometry.width+40}" height="${geometry.height+80}" viewBox="0 0 ${geometry.width+40} ${geometry.height+80}"><rect width="100%" height="100%" fill="#fbfcfe"/><text x="30" y="28" font-family="Arial,Microsoft YaHei,sans-serif" font-size="17" font-weight="bold" fill="#203f71">自然语言程序约束提取 · V6</text><g transform="translate(0,40)">`];
     visible.forEach(n=>{const p=positions.get(n.id);p.shownChildren.forEach(c=>{const q=positions.get(c.id),x1=p.x+p.width,m=(x1+q.x)/2;parts.push(`<path d="M${x1} ${p.center} C${m} ${p.center},${m} ${q.center},${q.x} ${q.center}" fill="none" stroke="${color(c)}" stroke-width="1.5" opacity=".55"/>`);});});
-    visible.forEach(n=>{const p=positions.get(n.id),dark=n.kind==='root',fontSize=14,lines=wrapSVG(n.name,p.width-88,fontSize),firstY=p.y+p.height/2-(lines.length-1)*11+5;parts.push(`<rect x="${p.x}" y="${p.y}" width="${p.width}" height="${p.height}" rx="8" fill="${dark?'#233f69':'white'}" stroke="${color(n)}" stroke-opacity="${dark?1:.4}"/><text font-family="Arial,Microsoft YaHei,sans-serif" font-size="${fontSize}" fill="${dark?'white':'#253e60'}">${lines.map((s,i)=>`<tspan x="${p.x+16}" y="${firstY+i*22}">${escapeHTML(s)}</tspan>`).join('')}</text><text x="${p.x+p.width-16}" y="${p.center+5}" text-anchor="end" font-family="Arial,Microsoft YaHei,sans-serif" font-size="13" fill="${dark?'#dce8fa':color(n)}">${n.count}篇</text>`);});
+    visible.forEach(n=>{
+      const p=positions.get(n.id),dark=n.kind==='root',fontSize=14,lines=wrapSVG(n.name,p.width-88,fontSize),basis=shownBasis(n);
+      const headingHeight=Math.max(24,lines.length*22),firstY=basis?p.y+32:p.center-(lines.length-1)*11+5;
+      parts.push(`<rect x="${p.x}" y="${p.y}" width="${p.width}" height="${p.height}" rx="8" fill="${dark?'#233f69':'white'}" stroke="${color(n)}" stroke-opacity="${dark?1:.4}"/><text font-family="Arial,Microsoft YaHei,sans-serif" font-size="${fontSize}" fill="${dark?'white':'#253e60'}">${lines.map((s,i)=>`<tspan x="${p.x+16}" y="${firstY+i*22}">${escapeHTML(s)}</tspan>`).join('')}</text><text x="${p.x+p.width-16}" y="${basis?p.y+18+headingHeight/2+5:p.center+5}" text-anchor="end" font-family="Arial,Microsoft YaHei,sans-serif" font-size="13" fill="${dark?'#dce8fa':color(n)}">${n.count}篇</text>`);
+      if(basis){const basisLines=wrapSVG('分类依据：'+basis,p.width-34,13),top=p.y+18+headingHeight+26,lineHeight=Math.min(23.4,(p.y+p.height-16-top)/Math.max(1,basisLines.length-1));parts.push(`<text font-family="Arial,Microsoft YaHei,sans-serif" font-size="13" fill="${dark?'#d4e0f2':'#61738d'}">${basisLines.map((s,i)=>`<tspan x="${p.x+17}" y="${top+i*lineHeight}">${escapeHTML(s)}</tspan>`).join('')}</text>`);}
+    });
     parts.push('</g><text x="30" y="'+(geometry.height+65)+'" font-family="Arial,Microsoft YaHei,sans-serif" font-size="12" fill="#78889d">V4文献范围 · V6技术路线。推导与补全允许同篇多来源；路线篇数不直接相加为去重篇数。</text></svg>');
     const url=URL.createObjectURL(new Blob(parts,{type:'image/svg+xml;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='程序约束提取_分类体系_V6.svg';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);
   });
