@@ -1,13 +1,13 @@
 window.TAXONOMY_DATA = {
   "version": "V6",
-  "updated": "2026-12-11",
+  "updated": "2026-12-12",
   "corpusCount": 103,
   "tree": {
     "id": "root",
     "name": "自然语言程序约束提取",
-    "count": 77,
+    "count": 76,
     "kind": "root",
-    "core": "前三个子任务的分类体系。文献范围沿用V4，技术路线按V6分类；同一篇文献可以涉及多个任务，根节点按文献编号跨任务去重。",
+    "core": "展示自然语言程序约束提取前三个子任务的分类体系；同一篇文献可以涉及多个任务，根节点按文献编号跨任务去重。",
     "basis": "依据自然语言程序约束提取各阶段的任务目标进行分类，分别为约束识别与定位、要素与关系抽取、条件推导与补全。",
     "papers": [
       {
@@ -333,11 +333,6 @@ window.TAXONOMY_DATA = {
       {
         "id": 98,
         "title": "GinSign: Grounding Natural Language Into System Signatures for Temporal Logic Translation",
-        "year": 2025
-      },
-      {
-        "id": 99,
-        "title": "Grammar-Forced Translation of Natural Language to Temporal Logic using LLMs",
         "year": 2025
       },
       {
@@ -796,11 +791,11 @@ window.TAXONOMY_DATA = {
       {
         "id": "extraction",
         "name": "要素与关系抽取",
-        "count": 67,
+        "count": 65,
         "kind": "task",
         "task": "extraction",
         "core": "从约束句中抽取出要素和关系。",
-        "basis": "依据从约束文本中确定要素的语义角色、建立要素之间关系及其组合结构时所依赖的主要方法机制进行分类。",
+        "basis": "依据从约束文本中确定要素的语义角色、建立要素之间关系及其组合结构时所依赖的主导方法机制进行分类；模型与规则分别承担关键语义判断的方法单列为结合路线。",
         "papers": [
           {
             "id": 2,
@@ -1098,18 +1093,8 @@ window.TAXONOMY_DATA = {
             "year": 2025
           },
           {
-            "id": 99,
-            "title": "Grammar-Forced Translation of Natural Language to Temporal Logic using LLMs",
-            "year": 2025
-          },
-          {
             "id": 100,
             "title": "Harnessing LLMs for Document-Guided Fuzzing of OpenCV Library",
-            "year": 2025
-          },
-          {
-            "id": 103,
-            "title": "Systematic Translation from Natural Language Robot Task Descriptions to STL",
             "year": 2025
           },
           {
@@ -1142,11 +1127,11 @@ window.TAXONOMY_DATA = {
           {
             "id": "E1",
             "name": "基于规则匹配的要素与关系抽取",
-            "count": 34,
+            "count": 35,
             "kind": "primary",
             "task": "extraction",
-            "core": "通过匹配词语序列或句法结构上的显式规则，从原文中取得约束要素，并按规则确定其语义角色、相互关系及组合方式。",
-            "basis": "依据抽取规则主要作用于词语序列，还是句法分析得到的结构进行分类。",
+            "core": "通过匹配词语序列、句法结构或语义角色结构上的显式规则，从原文中取得约束要素，并按规则确定其语义角色、相互关系及组合方式；分析工具主要为规则提供输入结构。",
+            "basis": "依据抽取规则主要作用于词语序列、句法分析得到的结构，还是语义角色标注得到的结构进行分类。",
             "papers": [
               {
                 "id": 5,
@@ -1277,6 +1262,11 @@ window.TAXONOMY_DATA = {
                 "id": 56,
                 "title": "MeMo: Automatically Identifying Metamorphic Relations in Javadoc Comments for Test Automation",
                 "year": 2021
+              },
+              {
+                "id": 58,
+                "title": "Automatic Generation of Acceptance Test Cases From Use Case Specifications: An NLP-Based Approach",
+                "year": 2022
               },
               {
                 "id": 59,
@@ -1511,6 +1501,23 @@ window.TAXONOMY_DATA = {
                   }
                 ],
                 "children": []
+              },
+              {
+                "id": "E1c",
+                "name": "基于语义角色模式匹配的要素与关系抽取",
+                "count": 1,
+                "kind": "secondary",
+                "task": "extraction",
+                "core": "以语义角色标注得到的谓词—论元结构为输入，匹配显式的动词及角色组合模式，解释各片段的约束角色，并确定要素及其关系。",
+                "basis": "抽取规则主要作用于语义角色结构，通过匹配谓词及其角色组合确定约束要素与关系。",
+                "papers": [
+                  {
+                    "id": 58,
+                    "title": "Automatic Generation of Acceptance Test Cases From Use Case Specifications: An NLP-Based Approach",
+                    "year": 2022
+                  }
+                ],
+                "children": []
               }
             ]
           },
@@ -1542,18 +1549,13 @@ window.TAXONOMY_DATA = {
           },
           {
             "id": "E3",
-            "name": "基于语义标签与语义树预测的要素与关系抽取",
-            "count": 16,
+            "name": "基于统计模型推断的要素与关系抽取",
+            "count": 8,
             "kind": "primary",
             "task": "extraction",
-            "core": "使用分类或语义标注模型预测原文的语义标签，或使用语义树解析模型预测带标签的层次结构；根据标签或树节点对应的文本范围取得要素，并读取其中表达的角色和关系。关键是直接调用面向特定语义任务的预测模型。",
-            "basis": "依据模型的直接预测目标是要素的语义标签及局部关联，还是带语义标签的树形层次结构进行分类。",
+            "core": "利用分类、序列标注或概率结构模型，推断约束要素的语义角色、关系类别、参数绑定或语义树结构，再通过解码与固定映射组织抽取结果。",
+            "basis": "依据模型直接求解的语义决策形式，分为关系分类与参数绑定、语义角色标注和语义树推断。",
             "papers": [
-              {
-                "id": 6,
-                "title": "/*iComment: Bugs or Bad Comments?*/",
-                "year": 2007
-              },
               {
                 "id": 8,
                 "title": "Inferring Resource Specifications from Natural Language API Documentation",
@@ -1575,29 +1577,9 @@ window.TAXONOMY_DATA = {
                 "year": 2020
               },
               {
-                "id": 55,
-                "title": "Learning-Based Extraction of First-Order Logic Representations of API Directives",
-                "year": 2021
-              },
-              {
                 "id": 57,
                 "title": "Fine-Grained Causality Extraction From Natural Language Requirements Using Recursive Neural Tensor Networks",
                 "year": 2021
-              },
-              {
-                "id": 58,
-                "title": "Automatic Generation of Acceptance Test Cases From Use Case Specifications: An NLP-Based Approach",
-                "year": 2022
-              },
-              {
-                "id": 60,
-                "title": "CitySpec: An Intelligent Assistant System for Requirement Specification in Smart Cities",
-                "year": 2022
-              },
-              {
-                "id": 66,
-                "title": "Automated Attack Synthesis by Extracting Finite State Machines from Protocol Specification Documents",
-                "year": 2022
               },
               {
                 "id": 80,
@@ -1610,74 +1592,52 @@ window.TAXONOMY_DATA = {
                 "year": 2024
               },
               {
-                "id": 91,
-                "title": "Hermes: Unlocking Security Analysis of Cellular Network Protocols by Synthesizing Finite State Machines from Natural Language Specifications",
-                "year": 2024
-              },
-              {
                 "id": 98,
                 "title": "GinSign: Grounding Natural Language Into System Signatures for Temporal Logic Translation",
-                "year": 2025
-              },
-              {
-                "id": 99,
-                "title": "Grammar-Forced Translation of Natural Language to Temporal Logic using LLMs",
-                "year": 2025
-              },
-              {
-                "id": 103,
-                "title": "Systematic Translation from Natural Language Robot Task Descriptions to STL",
                 "year": 2025
               }
             ],
             "children": [
               {
                 "id": "E3a",
-                "name": "基于语义标签预测的要素与关系抽取",
-                "count": 13,
+                "name": "基于关系分类与参数绑定的要素与关系抽取",
+                "count": 2,
                 "kind": "secondary",
                 "task": "extraction",
-                "core": "主要预测要素的标签及局部关联，不以语义树的层次结构为直接预测目标；需要时，通过规则或递归处理组织关系的组合结构。",
+                "core": "模型先确定关系类别或谓词，再识别或选择对应参数。",
+                "basis": "模型直接求解关系类别或谓词选择，以及相应参数槽位的识别与绑定。",
                 "papers": [
-                  {
-                    "id": 6,
-                    "title": "/*iComment: Bugs or Bad Comments?*/",
-                    "year": 2007
-                  },
-                  {
-                    "id": 8,
-                    "title": "Inferring Resource Specifications from Natural Language API Documentation",
-                    "year": 2009
-                  },
                   {
                     "id": 37,
                     "title": "Chatbot-Based Assertion Generation from Natural Language Specifications",
                     "year": 2019
                   },
                   {
+                    "id": 98,
+                    "title": "GinSign: Grounding Natural Language Into System Signatures for Temporal Logic Translation",
+                    "year": 2025
+                  }
+                ],
+                "children": []
+              },
+              {
+                "id": "E3b",
+                "name": "基于语义角色标注的要素与关系抽取",
+                "count": 4,
+                "kind": "secondary",
+                "task": "extraction",
+                "core": "模型为文本片段赋予语义角色、分组或连接标签，据此取得要素及关系。",
+                "basis": "模型直接预测文本片段的语义角色、分组或连接标签，再依据这些标签读出要素与关系。",
+                "papers": [
+                  {
+                    "id": 8,
+                    "title": "Inferring Resource Specifications from Natural Language API Documentation",
+                    "year": 2009
+                  },
+                  {
                     "id": 42,
                     "title": "Automatic Extraction of Access Control Policies from Natural Language Documents",
                     "year": 2020
-                  },
-                  {
-                    "id": 55,
-                    "title": "Learning-Based Extraction of First-Order Logic Representations of API Directives",
-                    "year": 2021
-                  },
-                  {
-                    "id": 58,
-                    "title": "Automatic Generation of Acceptance Test Cases From Use Case Specifications: An NLP-Based Approach",
-                    "year": 2022
-                  },
-                  {
-                    "id": 60,
-                    "title": "CitySpec: An Intelligent Assistant System for Requirement Specification in Smart Cities",
-                    "year": 2022
-                  },
-                  {
-                    "id": 66,
-                    "title": "Automated Attack Synthesis by Extracting Finite State Machines from Protocol Specification Documents",
-                    "year": 2022
                   },
                   {
                     "id": 80,
@@ -1688,32 +1648,18 @@ window.TAXONOMY_DATA = {
                     "id": 82,
                     "title": "Automatic Generation of Attribute-Based Access Control Policies from Natural Language Documents",
                     "year": 2024
-                  },
-                  {
-                    "id": 98,
-                    "title": "GinSign: Grounding Natural Language Into System Signatures for Temporal Logic Translation",
-                    "year": 2025
-                  },
-                  {
-                    "id": 99,
-                    "title": "Grammar-Forced Translation of Natural Language to Temporal Logic using LLMs",
-                    "year": 2025
-                  },
-                  {
-                    "id": 103,
-                    "title": "Systematic Translation from Natural Language Robot Task Descriptions to STL",
-                    "year": 2025
                   }
                 ],
                 "children": []
               },
               {
-                "id": "E3b",
-                "name": "基于语义树预测的要素与关系抽取",
-                "count": 3,
+                "id": "E3c",
+                "name": "基于语义树推断的要素与关系抽取",
+                "count": 2,
                 "kind": "secondary",
                 "task": "extraction",
-                "core": "以带语义标签的树为预测目标，除了识别要素，还由模型确定关系如何分组、嵌套，形成层次结构。",
+                "core": "通过模型推断语义树的节点标签与结构，确定约束要素、语义角色及其关系和组合方式。",
+                "basis": "模型将语义树的节点角色及树结构作为推断对象，通过节点标签和层次结构共同确定要素与关系。",
                 "papers": [
                   {
                     "id": 17,
@@ -1724,16 +1670,48 @@ window.TAXONOMY_DATA = {
                     "id": 57,
                     "title": "Fine-Grained Causality Extraction From Natural Language Requirements Using Recursive Neural Tensor Networks",
                     "year": 2021
-                  },
-                  {
-                    "id": 91,
-                    "title": "Hermes: Unlocking Security Analysis of Cellular Network Protocols by Synthesizing Finite State Machines from Natural Language Specifications",
-                    "year": 2024
                   }
                 ],
                 "children": []
               }
             ]
+          },
+          {
+            "id": "E5",
+            "name": "基于统计模型与规则结合的要素与关系抽取",
+            "count": 5,
+            "kind": "primary",
+            "task": "extraction",
+            "core": "结合统计模型预测与显式规则解释，共同确定约束要素、语义角色及其关系和组合方式。",
+            "basis": "统计模型和显式规则分别承担关键语义判断，规则进一步确定模型输出尚未包含的角色、实体绑定或关系结构，而非仅进行固定读出和格式转换。",
+            "papers": [
+              {
+                "id": 6,
+                "title": "/*iComment: Bugs or Bad Comments?*/",
+                "year": 2007
+              },
+              {
+                "id": 55,
+                "title": "Learning-Based Extraction of First-Order Logic Representations of API Directives",
+                "year": 2021
+              },
+              {
+                "id": 60,
+                "title": "CitySpec: An Intelligent Assistant System for Requirement Specification in Smart Cities",
+                "year": 2022
+              },
+              {
+                "id": 66,
+                "title": "Automated Attack Synthesis by Extracting Finite State Machines from Protocol Specification Documents",
+                "year": 2022
+              },
+              {
+                "id": 91,
+                "title": "Hermes: Unlocking Security Analysis of Cellular Network Protocols by Synthesizing Finite State Machines from Natural Language Specifications",
+                "year": 2024
+              }
+            ],
+            "children": []
           },
           {
             "id": "E4",

@@ -9,6 +9,18 @@
   const index = new Map(), parents = new Map();
   function collect(node,parent=null) {index.set(node.id,node);if(parent)parents.set(node.id,parent.id);node.children.forEach(n=>collect(n,node));}
   collect(data.tree);
+  const allNodes = [...index.values()];
+  const primaryCount = allNodes.filter(n=>n.kind==='primary').length;
+  const secondaryCount = allNodes.filter(n=>n.kind==='secondary').length;
+  const taskRecordCount = data.tree.children.reduce((sum,n)=>sum+n.count,0);
+  $('unique-count').textContent=data.tree.count;
+  $('primary-count').textContent=primaryCount;
+  $('secondary-count').textContent=secondaryCount;
+  $('selected-count').textContent=`${data.tree.count}篇`;
+  data.tree.children.forEach(n=>{
+    const count=document.querySelector(`.task-tab[data-task="${n.id}"] span`);
+    if(count)count.textContent=n.count;
+  });
   const expanded = new Set(['root','recognition']);
   let filter = 'all', query = '', selected = data.tree, zoom = 1, visible = [], positions = new Map(), geometry = {width:1100,height:650}, firstRender = true;
   let beforeDrawerFocus = null, hoverId = null, mobileLayout = window.innerWidth < 700;
@@ -151,7 +163,7 @@
   }
   function showTooltip(node,x,y) {
     hoverId=node.id;tooltip.hidden=false;tooltip.style.setProperty('--tip-color',color(node));
-    const task=index.get(node.task),kicker=node.kind==='root'?'V6 · 分类体系':`${kindNames[node.kind]}${task&&node.kind!=='task'?' / '+task.name:''}`;
+    const task=index.get(node.task),kicker=node.kind==='root'?'分类体系':`${kindNames[node.kind]}${task&&node.kind!=='task'?' / '+task.name:''}`;
     const basis=basisDescription(node);
     tooltip.innerHTML=`<div class="tooltip-kicker">${escapeHTML(kicker)}</div><h3>${escapeHTML(node.name)}</h3><p>${escapeHTML(node.core)}</p>${basis?`<p class="tooltip-basis"><strong>${escapeHTML(basis.label)}：</strong>${escapeHTML(basis.text)}</p>`:''}<div class="tooltip-footer"><span>${node.count}篇文献支撑</span><span>${node.children.length?(expanded.has(node.id)?'点击收起':'点击展开'):'点击查看文献'}</span></div>`;
     positionTooltip(x,y);
@@ -175,8 +187,8 @@
   }
   function closeDrawer(){if($('detail-drawer').hidden)return;$('drawer-backdrop').hidden=true;$('detail-drawer').hidden=true;document.body.style.overflow='';beforeDrawerFocus?.focus({preventScroll:true});}
   function openAbout(){
-    $('drawer-content').innerHTML=`<div class="about-content"><p>本页面展示“自然语言程序约束提取”综述前三个子任务的分类体系。任务文献名单沿用V4，技术路线采用V6。</p><div class="about-counts"><span>103篇综述文献</span><span>77篇涉及当前任务</span><span>132条文献—任务记录</span></div><h3>任务与分类依据</h3><dl>${data.tree.children.map(n=>`<dt>${escapeHTML(n.name)} · ${n.count}篇</dt><dd>${escapeHTML(n.core)} ${escapeHTML(n.basis)}</dd>`).join('')}</dl><h3>统计口径</h3><p>同一篇文献可以涉及多个任务。识别与定位、要素与关系抽取中，每篇文献只归入一条主路线；有二级路线时只计入一个主二级。辅助机制不另行重复计数。</p><p>条件推导与补全按信息来源分类，允许同篇支持多个来源。四条路线分别为19、13、10、12篇，共54次支持记录，任务内按文献编号去重为38篇。其中13篇文献使用了多个来源。</p><h3>如何使用</h3><p>点击带“+ / −”的节点展开或收起，展开后直接显示划分下级路线的分类依据；悬停或查看详情可阅读核心思想与所属分类依据。搜索可定位任务和路线。点击末级节点，或使用画布下方的“查看文献清单”，可以查看文献编号、题目及年份。</p><p>键盘操作：Tab聚焦节点，方向键浏览、展开或收起，Enter选择；Esc关闭详情或清除搜索。手机上可滑动浏览，点击节点查看内容。</p><h3>版本范围</h3><p>V6只对V4既有任务文献重新分类，本轮没有重新判定任务纳入范围。节点篇数保持原始统计，不随搜索或展开状态改变。本页暂不包含“规约转换与生成”任务。</p><p>交互形式参考<a href="https://echarts.apache.org/examples/zh/editor.html?c=tree-basic" target="_blank" rel="noopener noreferrer">Apache ECharts树图示例</a>。更新日期：2026年12月11日。</p></div>`;
-    openDrawer('关于分类体系','分类说明 · V6');
+    $('drawer-content').innerHTML=`<div class="about-content"><p>本页面展示“自然语言程序约束提取”综述前三个子任务的分类体系。</p><div class="about-counts"><span>${data.corpusCount}篇综述文献</span><span>${data.tree.count}篇涉及当前任务</span><span>${taskRecordCount}条文献—任务记录</span><span>${primaryCount}条一级路线</span><span>${secondaryCount}条二级路线</span></div><h3>任务与分类依据</h3><dl>${data.tree.children.map(n=>`<dt>${escapeHTML(n.name)} · ${n.count}篇</dt><dd>${escapeHTML(n.core)} ${escapeHTML(n.basis)}</dd>`).join('')}</dl><h3>统计口径</h3><p>同一篇文献可以涉及多个任务。识别与定位、要素与关系抽取中，每篇文献只归入一条主路线；有二级路线时只计入一个主二级。辅助机制不另行重复计数。</p><p>条件推导与补全按信息来源分类，允许同篇支持多个来源。四条路线分别为19、13、10、12篇，共54次支持记录，任务内按文献编号去重为38篇。其中13篇文献使用了多个来源。</p><h3>如何使用</h3><p>点击带“+ / −”的节点展开或收起，展开后直接显示划分下级路线的分类依据；悬停或查看详情可阅读核心思想与所属分类依据。搜索可定位任务和路线。点击末级节点，或使用画布下方的“查看文献清单”，可以查看文献编号、题目及年份。</p><p>键盘操作：Tab聚焦节点，方向键浏览、展开或收起，Enter选择；Esc关闭详情或清除搜索。手机上可滑动浏览，点击节点查看内容。</p><h3>展示范围</h3><p>本页暂不包含“规约转换与生成”任务。各节点篇数按当前文献名单统计，不随搜索或展开状态改变。</p><p>交互形式参考<a href="https://echarts.apache.org/examples/zh/editor.html?c=tree-basic" target="_blank" rel="noopener noreferrer">Apache ECharts树图示例</a>。更新日期：${data.updated}。</p></div>`;
+    openDrawer('关于分类体系','分类说明');
   }
   function searchChanged(){query=$('search-input').value.trim().toLocaleLowerCase();expanded.add('root');render();viewport.scrollTop=0;}
   $('search-input').addEventListener('input',searchChanged);
@@ -215,7 +227,7 @@
   function wrapSVG(text,maxWidth,fontSize){const lines=[];let line='',width=0;for(const char of text){const w=/[^\x00-\xff]/.test(char)?fontSize:fontSize*.58;if(width+w>maxWidth&&line){lines.push(line);line='';width=0;}line+=char;width+=w;}if(line)lines.push(line);return lines;}
   $('download-svg').addEventListener('click',()=>{
     if(!visible.length)return;
-    const parts=[`<svg xmlns="http://www.w3.org/2000/svg" width="${geometry.width+40}" height="${geometry.height+80}" viewBox="0 0 ${geometry.width+40} ${geometry.height+80}"><rect width="100%" height="100%" fill="#fbfcfe"/><text x="30" y="28" font-family="Arial,Microsoft YaHei,sans-serif" font-size="17" font-weight="bold" fill="#203f71">自然语言程序约束提取 · V6</text><g transform="translate(0,40)">`];
+    const parts=[`<svg xmlns="http://www.w3.org/2000/svg" width="${geometry.width+40}" height="${geometry.height+80}" viewBox="0 0 ${geometry.width+40} ${geometry.height+80}"><rect width="100%" height="100%" fill="#fbfcfe"/><text x="30" y="28" font-family="Arial,Microsoft YaHei,sans-serif" font-size="17" font-weight="bold" fill="#203f71">自然语言程序约束提取</text><g transform="translate(0,40)">`];
     visible.forEach(n=>{const p=positions.get(n.id);p.shownChildren.forEach(c=>{const q=positions.get(c.id),x1=p.x+p.width,m=(x1+q.x)/2;parts.push(`<path d="M${x1} ${p.center} C${m} ${p.center},${m} ${q.center},${q.x} ${q.center}" fill="none" stroke="${color(c)}" stroke-width="1.5" opacity=".55"/>`);});});
     visible.forEach(n=>{
       const p=positions.get(n.id),dark=n.kind==='root',fontSize=14,lines=wrapSVG(n.name,p.width-88,fontSize),basis=shownBasis(n);
@@ -223,8 +235,8 @@
       parts.push(`<rect x="${p.x}" y="${p.y}" width="${p.width}" height="${p.height}" rx="8" fill="${dark?'#233f69':'white'}" stroke="${color(n)}" stroke-opacity="${dark?1:.4}"/><text font-family="Arial,Microsoft YaHei,sans-serif" font-size="${fontSize}" fill="${dark?'white':'#253e60'}">${lines.map((s,i)=>`<tspan x="${p.x+16}" y="${firstY+i*22}">${escapeHTML(s)}</tspan>`).join('')}</text><text x="${p.x+p.width-16}" y="${basis?p.y+18+headingHeight/2+5:p.center+5}" text-anchor="end" font-family="Arial,Microsoft YaHei,sans-serif" font-size="13" fill="${dark?'#dce8fa':color(n)}">${n.count}篇</text>`);
       if(basis){const basisLines=wrapSVG('分类依据：'+basis,p.width-34,13),top=p.y+18+headingHeight+26,lineHeight=Math.min(23.4,(p.y+p.height-16-top)/Math.max(1,basisLines.length-1));parts.push(`<text font-family="Arial,Microsoft YaHei,sans-serif" font-size="13" fill="${dark?'#d4e0f2':'#61738d'}">${basisLines.map((s,i)=>`<tspan x="${p.x+17}" y="${top+i*lineHeight}">${escapeHTML(s)}</tspan>`).join('')}</text>`);}
     });
-    parts.push('</g><text x="30" y="'+(geometry.height+65)+'" font-family="Arial,Microsoft YaHei,sans-serif" font-size="12" fill="#78889d">V4文献范围 · V6技术路线。推导与补全允许同篇多来源；路线篇数不直接相加为去重篇数。</text></svg>');
-    const url=URL.createObjectURL(new Blob(parts,{type:'image/svg+xml;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='程序约束提取_分类体系_V6.svg';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);
+    parts.push('</g><text x="30" y="'+(geometry.height+65)+'" font-family="Arial,Microsoft YaHei,sans-serif" font-size="12" fill="#78889d">推导与补全允许同篇多来源；路线篇数不直接相加为去重篇数。</text></svg>');
+    const url=URL.createObjectURL(new Blob(parts,{type:'image/svg+xml;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='程序约束提取_分类体系.svg';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);
   });
   render();
 })();
