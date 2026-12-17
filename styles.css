@@ -7,3 +7,6 @@
 .tree-node{display:block}.node-heading{display:flex;align-items:center;gap:10px;width:100%}.node-basis{display:block;margin-top:12px;padding-top:10px;border-top:1px solid color-mix(in srgb,var(--branch) 18%,transparent);font-size:13px;line-height:1.8;font-weight:400;color:#61738d;overflow-wrap:anywhere}.level-0 .node-basis{border-color:#ffffff38;color:#d4e0f2}.sizing-node{height:auto!important;visibility:hidden;pointer-events:none;transition:none}.node-tooltip .tooltip-basis{margin-top:12px;padding-top:12px;border-top:1px solid #e3e8f0;font-size:13px}.node-tooltip .tooltip-basis strong{font-weight:600}.node-tooltip{max-height:calc(100vh - 28px);overflow:auto}
 @media(max-width:700px){.diagram-heading span:first-child{display:block}.scope-item small{font-size:12px}.canvas-hint{display:none}.tree-node.level-3 .node-name{font-size:14px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* Fourth task: specification conversion and generation. */
+.task-tab.generation i{background:#a66b35}.task-tab.generation.active{color:#8d592b;background:#fcf4eb;border-color:#edd9c5}

@@ -4,7 +4,7 @@
   const data = window.TAXONOMY_DATA;
   if (!data || !data.tree) { document.getElementById('tree-canvas').textContent = '分类数据加载失败，请刷新页面。'; return; }
   const $ = (id) => document.getElementById(id);
-  const palette = {recognition:'#315ba3',extraction:'#217d80',completion:'#7a63aa',root:'#294a78'};
+  const palette = {recognition:'#315ba3',extraction:'#217d80',completion:'#7a63aa',generation:'#a66b35',root:'#294a78'};
   const kindNames = {root:'研究范围',task:'子任务',primary:'一级技术路线',secondary:'二级技术路线'};
   const index = new Map(), parents = new Map();
   function collect(node,parent=null) {index.set(node.id,node);if(parent)parents.set(node.id,parent.id);node.children.forEach(n=>collect(n,node));}
@@ -14,6 +14,7 @@
   const secondaryCount = allNodes.filter(n=>n.kind==='secondary').length;
   const taskRecordCount = data.tree.children.reduce((sum,n)=>sum+n.count,0);
   $('unique-count').textContent=data.tree.count;
+  $('task-count').textContent=data.tree.children.length;
   $('primary-count').textContent=primaryCount;
   $('secondary-count').textContent=secondaryCount;
   $('selected-count').textContent=`${data.tree.count}篇`;
@@ -187,7 +188,7 @@
   }
   function closeDrawer(){if($('detail-drawer').hidden)return;$('drawer-backdrop').hidden=true;$('detail-drawer').hidden=true;document.body.style.overflow='';beforeDrawerFocus?.focus({preventScroll:true});}
   function openAbout(){
-    $('drawer-content').innerHTML=`<div class="about-content"><p>本页面展示“自然语言程序约束提取”综述前三个子任务的分类体系。</p><div class="about-counts"><span>${data.corpusCount}篇综述文献</span><span>${data.tree.count}篇涉及当前任务</span><span>${taskRecordCount}条文献—任务记录</span><span>${primaryCount}条一级路线</span><span>${secondaryCount}条二级路线</span></div><h3>任务与分类依据</h3><dl>${data.tree.children.map(n=>`<dt>${escapeHTML(n.name)} · ${n.count}篇</dt><dd>${escapeHTML(n.core)} ${escapeHTML(n.basis)}</dd>`).join('')}</dl><h3>统计口径</h3><p>同一篇文献可以涉及多个任务。识别与定位、要素与关系抽取中，每篇文献只归入一条主路线；有二级路线时只计入一个主二级。辅助机制不另行重复计数。</p><p>条件推导与补全按信息来源分类，允许同篇支持多个来源。四条路线分别为19、13、10、12篇，共54次支持记录，任务内按文献编号去重为38篇。其中13篇文献使用了多个来源。</p><h3>如何使用</h3><p>点击带“+ / −”的节点展开或收起，展开后直接显示划分下级路线的分类依据；悬停或查看详情可阅读核心思想与所属分类依据。搜索可定位任务和路线。点击末级节点，或使用画布下方的“查看文献清单”，可以查看文献编号、题目及年份。</p><p>键盘操作：Tab聚焦节点，方向键浏览、展开或收起，Enter选择；Esc关闭详情或清除搜索。手机上可滑动浏览，点击节点查看内容。</p><h3>展示范围</h3><p>本页暂不包含“规约转换与生成”任务。各节点篇数按当前文献名单统计，不随搜索或展开状态改变。</p><p>交互形式参考<a href="https://echarts.apache.org/examples/zh/editor.html?c=tree-basic" target="_blank" rel="noopener noreferrer">Apache ECharts树图示例</a>。更新日期：${data.updated}。</p></div>`;
+    $('drawer-content').innerHTML=`<div class="about-content"><p>本页面展示“自然语言程序约束提取”综述四个子任务的分类体系。</p><div class="about-counts"><span>${data.corpusCount}篇综述文献</span><span>${data.tree.count}篇涉及当前任务</span><span>${taskRecordCount}条文献—任务记录</span><span>${primaryCount}条一级路线</span><span>${secondaryCount}条二级路线</span></div><h3>任务与分类依据</h3><dl>${data.tree.children.map(n=>`<dt>${escapeHTML(n.name)} · ${n.count}篇</dt><dd>${escapeHTML(n.core)} ${escapeHTML(n.basis)}</dd>`).join('')}</dl><h3>统计口径</h3><p>同一篇文献可以涉及多个任务。识别与定位、要素与关系抽取中，每篇文献只归入一条主路线；有二级路线时只计入一个主二级。辅助机制不另行重复计数。</p><p>条件推导与补全按信息来源分类，允许同篇支持多个来源。四条路线分别为19、13、10、12篇，共54次支持记录，任务内按文献编号去重为38篇。其中13篇文献使用了多个来源。</p><p>规约转换与生成纳入79篇文献，按直接语义映射、中间语义表示和规约模板实例化划分为3条一级路线、9条二级路线。每篇文献在该任务下仅归入一个一级分类及一个二级分类。</p><h3>如何使用</h3><p>点击带“+ / −”的节点展开或收起，展开后直接显示划分下级路线的分类依据；悬停或查看详情可阅读核心思想与所属分类依据。搜索可定位任务和路线。点击末级节点，或使用画布下方的“查看文献清单”，可以查看文献编号、题目及年份。</p><p>键盘操作：Tab聚焦节点，方向键浏览、展开或收起，Enter选择；Esc关闭详情或清除搜索。手机上可滑动浏览，点击节点查看内容。</p><h3>展示范围</h3><p>本页包含约束识别与定位、要素与关系抽取、条件推导与补全、规约转换与生成四个子任务。各节点篇数按当前文献名单统计，不随搜索或展开状态改变。</p><p>交互形式参考<a href="https://echarts.apache.org/examples/zh/editor.html?c=tree-basic" target="_blank" rel="noopener noreferrer">Apache ECharts树图示例</a>。更新日期：${data.updated}。</p></div>`;
     openDrawer('关于分类体系','分类说明');
   }
   function searchChanged(){query=$('search-input').value.trim().toLocaleLowerCase();expanded.add('root');render();viewport.scrollTop=0;}
@@ -238,5 +239,12 @@
     parts.push('</g><text x="30" y="'+(geometry.height+65)+'" font-family="Arial,Microsoft YaHei,sans-serif" font-size="12" fill="#78889d">推导与补全允许同篇多来源；路线篇数不直接相加为去重篇数。</text></svg>');
     const url=URL.createObjectURL(new Blob(parts,{type:'image/svg+xml;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='程序约束提取_分类体系.svg';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);
   });
+  const initialTask = new URLSearchParams(window.location.search).get('task');
+  if (initialTask && data.tree.children.some(n=>n.id===initialTask)) {
+    filter=initialTask;expanded.add('root');expanded.add(initialTask);
+    if(initialTask==='generation')index.get(initialTask).children.forEach(n=>expanded.add(n.id));
+    document.querySelectorAll('.task-tab').forEach(t=>{const on=t.dataset.task===initialTask;t.classList.toggle('active',on);t.setAttribute('aria-pressed',String(on));});
+    select(index.get(initialTask));
+  }
   render();
 })();
